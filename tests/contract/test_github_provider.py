@@ -208,9 +208,18 @@ async def test_success_status_and_request_id_contract(github_settings, status):
             assert (await provider.execute(call)).provider_request_id is None
 
 
-@pytest.mark.parametrize("status", [403, 429, 500, 502, 503])
-async def test_lookup_non_success_status_is_ambiguous_and_never_found_or_absent(
-    github_settings, status
+@pytest.mark.parametrize(
+    "status, code, transient, ambiguous, retry_after",
+    [
+        (403, "provider_authorization", False, False, None),
+        (429, "rate_limited", True, False, 1.0),
+        (500, "provider_unavailable", True, True, None),
+        (502, "provider_unavailable", True, True, None),
+        (503, "provider_unavailable", True, True, None),
+    ],
+)
+async def test_lookup_non_success_status_preserves_fault_and_never_returns_absent(
+    github_settings, status, code, transient, ambiguous, retry_after
 ):
     call = dispatch()
     methods = []
@@ -223,7 +232,10 @@ async def test_lookup_non_success_status_is_ambiguous_and_never_found_or_absent(
         provider = GitHubIssues(client, github_settings)
         with pytest.raises(ExternalFault) as caught:
             await provider.lookup(call)
-    # A failed lookup must never be read as "absent", which would permit a replayed POST.
-    assert caught.value.code == "provider_status_invalid"
-    assert caught.value.ambiguous is True
+    # No lookup result means no permission to replay the original POST.
+    # Runtime.reconcile releases the reconciliation lease for every ExternalFault.
+    assert caught.value.code == code
+    assert caught.value.transient is transient
+    assert caught.value.ambiguous is ambiguous
+    assert caught.value.retry_after == retry_after
     assert methods == ["GET"]
