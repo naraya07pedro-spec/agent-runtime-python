@@ -44,7 +44,8 @@ customer scale, professional title or universal exactly-once guarantee is claime
 | Recovery consumes budget or races operators | [Reconciliation lifecycle tests](tests/failure_injection/test_reconciliation_lifecycle.py) |
 | Shutdown, overload and poison jobs | [Real SIGTERM](tests/failure_injection/test_sigterm.py), [admission contention](tests/concurrency/test_admission_bounds.py) |
 | Database interruption and restore | [Connection death](tests/failure_injection/test_database_interruptions.py), [SIGKILL/restore drill](scripts/recovery_drill.py) |
-| What passed on this revision | [Exact-head CI](https://github.com/naraya07pedro-spec/agent-runtime-python/actions/workflows/verify.yml): generated JUnit, coverage, eval, benchmark and recovery artifacts |
+| Oversized, misleading or fragmented HTTP bodies | [Ingress pre-buffer regression tests](tests/security/test_ingress_prebuffer.py): oversized declarations are rejected before reading; actual chunks are checked before buffering even with a false small header; exact-limit and tiny/empty fragments preserve the input. This is a local ASGI middleware boundary, not distributed DDoS protection. |
+| What passed at a known revision | [22 Dec 2026 verification](https://github.com/naraya07pedro-spec/agent-runtime-python/actions/runs/51116403136) at [916f2ab](https://github.com/naraya07pedro-spec/agent-runtime-python/commit/916f2ab6e6177d53faf432384f06eef11fe520b5): verify and container-smoke passed. For newer revisions, inspect [current CI runs](https://github.com/naraya07pedro-spec/agent-runtime-python/actions/workflows/verify.yml). |
 
 [Evidence inventory and 18-gap plan](docs/hardening-v2-plan.md) record source provenance,
 exclusions and sanitization. New fixtures preserve observed failure mechanisms and are
