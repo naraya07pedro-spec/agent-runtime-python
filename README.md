@@ -55,6 +55,12 @@ CI artifacts for later revisions; test counts are not counts of unique failure s
 The [v2 archive](evidence/v2/README.md) preserves its tested SHA, 261 passing tests,
 90.01% coverage and actual interruption/restore drill results.
 
+### One-minute worker failure review
+
+- [External success before worker exit (assertions)](https://github.com/naraya07pedro-spec/agent-runtime-python/blob/5ec8203302a75020f013626d38e6611aa987f2d6/tests/failure_injection/test_process_death.py#L71-L81): the child exits with code 73, the effect count is one while the execution is still TOOL_EXECUTING, and after lease expiry, recovery and reconciliation the execution returns to CREATED with the effect count still one.
+- [Worker exit after claim (assertions)](https://github.com/naraya07pedro-spec/agent-runtime-python/blob/5ec8203302a75020f013626d38e6611aa987f2d6/tests/failure_injection/test_process_death.py#L108-L125): the replacement receives a new lease token, a stale finish is rejected, and the recovered execution succeeds without an external effect.
+- [Exact verification run 51720976715](https://github.com/naraya07pedro-spec/agent-runtime-python/actions/runs/51720976715) passed verify and container-smoke at the linked revision. Both examples use local PostgreSQL and synthetic provider effects; neither establishes universal exactly-once delivery.
+
 ## Architecture
 
 PostgreSQL owns execution identity, the work queue, approvals, recovery budgets and
