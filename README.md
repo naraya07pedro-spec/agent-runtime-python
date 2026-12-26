@@ -129,6 +129,31 @@ with independent validation and bounded I/O. Configure credentials outside chat;
 provider call is part of normal CI. [Optional live GitHub check](provider_checks/test_github_live.py)
 requires a separate disposable-repository opt-in and otherwise skips.
 
+## Reproduce one worker-crash failure
+
+From a fresh checkout, install Python 3.12+ and uv. Provision a new disposable
+PostgreSQL database whose name ends in `_test`, then set `TEST_DATABASE_URL` to its
+`postgresql+asyncpg://` connection URL. Tests migrate and truncate that database;
+never reuse a shared or production database. With that isolated database configured:
+
+```bash
+uv sync --locked
+REQUIRE_POSTGRES_TESTS=1 uv run --locked pytest -q tests/failure_injection/test_process_death.py::test_real_process_exit_after_external_success
+```
+
+[The test](tests/failure_injection/test_process_death.py#L14-L80) starts a loopback
+sandbox and a separate worker process. It asserts exit code 73 after one committed
+synthetic notification, observes `TOOL_EXECUTING`, expires the lease, then recovers and
+reconciles to `CREATED`. The effect count must remain one. The database requirement
+above prevents a misleading skipped result when PostgreSQL is absent.
+
+[25 Dec 2026 verification job](https://github.com/naraya07pedro-spec/agent-runtime-python/actions/runs/51720976715/job/159887349833)
+records both process-death tests passing within the 279-test PostgreSQL suite at
+[revision 5ec8203](https://github.com/naraya07pedro-spec/agent-runtime-python/commit/5ec8203302a75020f013626d38e6611aa987f2d6).
+This is source and CI evidence for a synthetic recovery scenario; the isolated command
+above is a reviewer reproduction path, not a separate recorded run or a claim about
+real provider delivery.
+
 ## Verify and operate
 
 ```bash
